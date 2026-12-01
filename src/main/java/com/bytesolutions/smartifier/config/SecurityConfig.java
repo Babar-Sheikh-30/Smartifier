@@ -23,7 +23,7 @@ public class SecurityConfig {
         http.csrf(csrf -> csrf.ignoringRequestMatchers(
                     "/api/payments/stripe/webhook"))
             .authorizeHttpRequests(access -> access
-                .requestMatchers("/", "/login", "/register", "/app/**", "/favicon.ico", "/error",
+                .requestMatchers("/", "/login", "/register", "/app/**", "/favicon.ico", "/robots.txt", "/error",
                         "/api/auth/csrf", "/api/auth/register", "/api/auth/login",
                         "/api/payments/stripe/webhook").permitAll()
                 .requestMatchers("/admin/**", "/api/admin/**").hasRole("ADMIN")

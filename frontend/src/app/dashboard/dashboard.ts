@@ -1,4 +1,12 @@
-import { Component, ElementRef, computed, effect, inject, signal } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  computed,
+  effect,
+  inject,
+  linkedSignal,
+  signal
+} from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../auth.service';
@@ -52,6 +60,10 @@ export class DashboardComponent {
     const query = this.query();
     const requested = query.get('tab') ?? (query.has('checkout') ? 'billing' : null);
     return this.tabs().find((tab) => tab.id === requested)?.id ?? this.tabs()[0].id;
+  });
+  readonly openedPrimaryTab = linkedSignal<string, string | undefined>({
+    source: this.activeTab,
+    computation: (tab, previous) => (tab === 'stacks' || tab === 'review' ? tab : previous?.value)
   });
   readonly busy = signal(false);
   readonly error = signal('');

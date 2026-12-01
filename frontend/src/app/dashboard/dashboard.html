@@ -53,8 +53,10 @@
     [hidden]="activeTab() !== tab.id"
     tabindex="0"
   >
-    @defer (when activeTab() === tab.id) { @switch (tab.id) { @case ('stacks') { @if (!user.premium)
-    {
+    @if (tab.id === 'review' || tab.id === 'stacks') { @if (openedPrimaryTab() === tab.id) { @if
+    (tab.id === 'review') {
+    <bs-admin-review />
+    } @else { @if (!user.premium) {
     <div class="upgrade-link">
       <span>Premium includes a personal stack editor.</span>
       <button
@@ -67,9 +69,9 @@
     </div>
     }
     <bs-member-stacks />
-    } @case ('billing') { <bs-member-billing /> } @case ('review') { <bs-admin-review /> } @case
-    ('content') { <bs-admin-content /> } @case ('pricing') { <bs-admin-pricing /> } @case
-    ('notifications') {
+    } } } @else { @defer (when activeTab() === tab.id) { @switch (tab.id) { @case ('billing') {
+    <bs-member-billing /> } @case ('content') { <bs-admin-content /> } @case ('pricing') {
+    <bs-admin-pricing /> } @case ('notifications') {
     <section class="sms-notifications" aria-labelledby="sms-title">
       <h2 id="sms-title">SMS Notifications</h2>
       @if (smsLoading()) {
@@ -147,7 +149,7 @@
     </form>
     @if (notice()) {
     <p class="form-success" role="status">{{ notice() }}</p>
-    } } } } }
+    } } } } } }
   </section>
   } }
 </main>

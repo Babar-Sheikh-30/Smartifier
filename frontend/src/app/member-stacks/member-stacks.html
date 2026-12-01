@@ -4,8 +4,8 @@
   <p>Explore published stacks with a mix of facts, quotes, jokes, and vocabulary.</p>
   <p class="field-hint">
     Get Daily Text saves your stack choice. Daily knowledge texts are not ready yet. Future delivery
-    will require your mobile number, SMS opt-in in Notifications, and enabled delivery. Only published content
-    can be selected.
+    will require your mobile number, SMS opt-in in Notifications, and enabled delivery. Only
+    published content can be selected.
   </p>
   @if (!auth.user()?.phoneNumber) {
   <p class="form-error">Add your mobile number in Profile before choosing Get Daily Text.</p>
@@ -20,16 +20,29 @@
       <p class="field-hint">{{ stack.itemCount }} mixed content items</p>
       @if (subscribed(stack.id)) {
       <p class="field-hint">Enrolled for daily texts (delivery pending)</p>
-      }
-      <button
-        class="button button-small"
-        type="button"
-        [disabled]="busy() || suggesting() !== null || removing() !== null || (!auth.user()?.phoneNumber && !subscribed(stack.id))"
-        [attr.aria-pressed]="subscribed(stack.id)"
-        (click)="toggle(stack.id)"
+      } @let dailyTextDisabled = busy() || suggesting() !== null || removing() !== null ||
+      (!auth.user()?.phoneNumber && !subscribed(stack.id));
+      <div
+        class="daily-text-action"
+        [attr.tabindex]="dailyTextDisabled && !subscribed(stack.id) ? 0 : null"
+        [attr.aria-describedby]="dailyTextDisabled && !subscribed(stack.id) ? 'default-daily-text-' + stack.id : null"
       >
-        {{ subscribed(stack.id) ? 'Stop Daily Texts' : 'Get Daily Text' }}
-      </button>
+        <button
+          class="button button-small"
+          type="button"
+          [disabled]="dailyTextDisabled"
+          [attr.aria-describedby]="subscribed(stack.id) ? null : 'default-daily-text-' + stack.id"
+          [attr.aria-pressed]="subscribed(stack.id)"
+          (click)="toggle(stack.id)"
+        >
+          {{ subscribed(stack.id) ? 'Stop Daily Texts' : 'Get Daily Text' }}
+        </button>
+        @if (!subscribed(stack.id)) {
+        <span class="daily-text-help" [id]="'default-daily-text-' + stack.id">
+          Saves this stack for future daily texts. SMS delivery is still in development.
+        </span>
+        }
+      </div>
       @if (auth.user()?.premium) {
       <button
         class="button button-small button-outline"
@@ -351,15 +364,29 @@
     <p>Admin feedback: {{ latest(stack).reviewNote }}</p>
     }
     <div class="actions">
-      <button
-        class="button button-small"
-        type="button"
-        [disabled]="busy() || loading() || removing() !== null || (!auth.user()?.phoneNumber && !subscribed(stack.id))"
-        [attr.aria-pressed]="subscribed(stack.id)"
-        (click)="toggle(stack.id)"
+      @let dailyTextDisabled = busy() || loading() || removing() !== null ||
+      (!auth.user()?.phoneNumber && !subscribed(stack.id));
+      <div
+        class="daily-text-action"
+        [attr.tabindex]="dailyTextDisabled && !subscribed(stack.id) ? 0 : null"
+        [attr.aria-describedby]="dailyTextDisabled && !subscribed(stack.id) ? 'personal-daily-text-' + stack.id : null"
       >
-        {{ subscribed(stack.id) ? 'Stop Daily Texts' : 'Get Daily Text' }}
-      </button>
+        <button
+          class="button button-small"
+          type="button"
+          [disabled]="dailyTextDisabled"
+          [attr.aria-describedby]="subscribed(stack.id) ? null : 'personal-daily-text-' + stack.id"
+          [attr.aria-pressed]="subscribed(stack.id)"
+          (click)="toggle(stack.id)"
+        >
+          {{ subscribed(stack.id) ? 'Stop Daily Texts' : 'Get Daily Text' }}
+        </button>
+        @if (!subscribed(stack.id)) {
+        <span class="daily-text-help" [id]="'personal-daily-text-' + stack.id">
+          Saves this stack for future daily texts. SMS delivery is still in development.
+        </span>
+        }
+      </div>
       <button
         class="button button-small button-outline"
         type="button"

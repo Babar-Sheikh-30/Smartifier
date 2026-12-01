@@ -10,7 +10,7 @@ p {
 }
 .stack-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
   gap: 16px;
 }
 .stack-card {
@@ -33,6 +33,38 @@ p {
 }
 .stack-grid .button {
   margin-block: 6px;
+}
+.daily-text-action {
+  position: relative;
+  display: inline-flex;
+}
+.daily-text-help {
+  position: absolute;
+  z-index: 1;
+  inset-block-start: 100%;
+  inset-inline-start: 0;
+  width: min(14rem, calc(100vw - 6rem));
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--ink);
+  color: white;
+  font-size: 13px;
+  line-height: 1.5;
+  opacity: 0;
+  pointer-events: none;
+}
+.daily-text-action button:disabled {
+  pointer-events: none;
+}
+.daily-text-action:focus-visible {
+  outline: 3px solid #995915;
+  outline-offset: 5px;
+  border-radius: 8px;
+}
+.daily-text-action:hover .daily-text-help,
+.daily-text-action:focus-within .daily-text-help {
+  opacity: 1;
+  pointer-events: auto;
 }
 .personal-stacks {
   margin-top: 32px;
@@ -70,7 +102,7 @@ select {
   box-sizing: border-box;
   width: 100%;
   padding: 12px;
-  border: 1px solid #c4ccb8;
+  border: 1px solid #7b896e;
   border-radius: 8px;
   font: inherit;
   background: white;
@@ -107,9 +139,4 @@ summary {
 }
 .form-success {
   color: #315c31;
-}
-@media (max-width: 680px) {
-  .stack-grid {
-    grid-template-columns: 1fr;
-  }
 }

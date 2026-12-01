@@ -2,8 +2,8 @@
 :root {
   color-scheme: light;
   --ink: #24372c;
-  --green: #345c42;
-  --muted: #727c73;
+  --green: #214b33;
+  --muted: #58645a;
 }
 * {
   box-sizing: border-box;
@@ -28,7 +28,7 @@ button {
 }
 a:focus-visible,
 button:focus-visible {
-  outline: 3px solid #bf7b37;
+  outline: 3px solid #995915;
   outline-offset: 5px;
 }
 .wrap {
@@ -53,7 +53,7 @@ button:focus-visible {
   letter-spacing: -1px;
 }
 .brand-dot {
-  color: #6f8a56;
+  color: #527044;
 }
 .brand-icon {
   position: relative;
@@ -82,7 +82,7 @@ nav {
 }
 nav > a:hover,
 .text-link:hover {
-  color: #6b8348;
+  color: #4f6834;
 }
 /* Buttons and links */
 .button {
@@ -100,8 +100,8 @@ nav > a:hover,
     background 0.2s,
     transform 0.2s;
 }
-.button:hover {
-  background: #264932;
+.button:not(:disabled):hover {
+  background: #183a27;
   transform: translateY(-2px);
   color: white;
 }
@@ -155,6 +155,13 @@ button.button {
   border: 0;
   cursor: pointer;
 }
+button.button:disabled {
+  background: #e3e9e0;
+  color: #4b5b4e;
+  box-shadow: inset 0 0 0 1px #7b897c;
+  opacity: 1;
+  cursor: default;
+}
 @media (max-width: 680px) {
   .wrap {
     width: calc(100% - 36px);
@@ -167,8 +174,8 @@ button.button {
     font-size: 22px;
   }
   .button-small {
-    padding: 11px;
-    font-size: 10px;
+    min-height: 44px;
+    padding-inline: 11px;
     gap: 8px;
   }
 }
