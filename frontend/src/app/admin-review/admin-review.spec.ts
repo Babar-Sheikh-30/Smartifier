@@ -91,6 +91,35 @@ describe('Admin review inbox', () => {
     await pending;
   });
 
+  it('shows denial progress only on the Deny action', async () => {
+    let resolve!: () => void;
+    api.decide.mockReturnValue(
+      new Promise<void>((done) => {
+        resolve = done;
+      })
+    );
+    component.notes[component.key(entry)] = 'Check the source';
+    const decision = component.decide(entry, false);
+    fixture.detectChanges();
+
+    const buttons = Array.from(
+      fixture.nativeElement.querySelectorAll(
+        '.review-actions button'
+      ) as NodeListOf<HTMLButtonElement>
+    );
+    expect(buttons.map((button) => button.textContent?.trim())).toEqual([
+      'Denying...',
+      'Approve stack'
+    ]);
+    expect(buttons.every((button) => button.disabled)).toBe(true);
+    expect(
+      fixture.nativeElement.querySelector('.review-detail [role="status"]').textContent
+    ).toContain('Saving denial');
+
+    resolve();
+    await decision;
+  });
+
   it('shows a retryable load error and rejects overlong notes', async () => {
     api.pending.mockRejectedValue(new Error('Offline'));
     await component.load();
@@ -143,6 +172,7 @@ describe('Admin review inbox', () => {
     component.entries.set([contribution]);
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Shared-stack suggestion');
+    expect(fixture.nativeElement.textContent).toContain('Destination stack: Submitted science');
     expect(fixture.nativeElement.textContent).toContain('Approve as draft');
     expect(fixture.nativeElement.textContent).toContain(entry.memberEmail);
     await component.decide(contribution, true);

@@ -79,7 +79,10 @@ export class DashboardComponent {
   readonly smsNotice = signal('');
 
   private smsLoadedAccountId: string | null = null;
-  private savedSmsPreference = false;
+  readonly savedSmsPreference = signal<boolean | null>(null);
+  readonly smsDirty = computed(
+    () => this.savedSmsPreference() !== null && this.smsOptedIn() !== this.savedSmsPreference()
+  );
 
   constructor() {
     // Load SMS settings when the authenticated member becomes available.
@@ -96,22 +99,31 @@ export class DashboardComponent {
   // Retrieve the current SMS preference from the backend.
   async loadSmsSettings() {
     this.smsLoading.set(true);
+    this.savedSmsPreference.set(null);
+    this.smsNotice.set('');
     this.smsError.set('');
 
     try {
       const settings = await this.auth.getSmsSettings();
       this.smsOptedIn.set(settings.optedIn);
-      this.savedSmsPreference = settings.optedIn;
+      this.savedSmsPreference.set(settings.optedIn);
     } catch {
-      this.smsError.set('Could not load your SMS preferences. Please refresh the page.');
+      this.smsError.set('Could not load your saved SMS preference. Try loading it again.');
     } finally {
       this.smsLoading.set(false);
     }
   }
 
+  changeSmsPreference(optedIn: boolean) {
+    this.smsOptedIn.set(optedIn);
+    this.smsNotice.set('');
+    this.smsError.set('');
+  }
+
   // Save an explicit SMS opt-in or opt-out choice.
   async saveSmsSettings() {
-    if (this.smsSaving() || this.smsLoading() || this.busy()) return;
+    if (this.smsSaving() || this.smsLoading() || this.busy() || this.saving() || !this.smsDirty())
+      return;
 
     this.smsSaving.set(true);
     this.smsError.set('');
@@ -121,7 +133,7 @@ export class DashboardComponent {
       const settings = await this.auth.updateSmsSettings(this.smsOptedIn());
 
       this.smsOptedIn.set(settings.optedIn);
-      this.savedSmsPreference = settings.optedIn;
+      this.savedSmsPreference.set(settings.optedIn);
 
       this.smsNotice.set(
         settings.optedIn
@@ -129,8 +141,9 @@ export class DashboardComponent {
           : 'SMS notification preference disabled.'
       );
     } catch {
-      this.smsOptedIn.set(this.savedSmsPreference);
-      this.smsError.set('Could not update your SMS preferences. Please try again.');
+      this.smsError.set(
+        'Could not confirm the save. Your selection is still here. Save again to retry.'
+      );
     } finally {
       this.smsSaving.set(false);
     }
@@ -162,7 +175,7 @@ export class DashboardComponent {
   }
 
   async savePhone() {
-    if (this.saving() || this.busy()) return;
+    if (this.saving() || this.busy() || this.smsSaving()) return;
     this.saving.set('phone');
     this.error.set('');
     this.notice.set('');
