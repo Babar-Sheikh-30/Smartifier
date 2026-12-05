@@ -23,25 +23,27 @@
       } @let dailyTextDisabled = busy() || suggesting() !== null || removing() !== null ||
       (!auth.user()?.phoneNumber && !subscribed(stack.id));
       <div
-        class="daily-text-action"
-        [attr.tabindex]="dailyTextDisabled && !subscribed(stack.id) ? 0 : null"
-        [attr.aria-describedby]="dailyTextDisabled && !subscribed(stack.id) ? 'default-daily-text-' + stack.id : null"
+        class="action-help"
+        [attr.tabindex]="dailyTextDisabled ? 0 : null"
+        [attr.aria-describedby]="dailyTextDisabled ? 'default-daily-text-' + stack.id : null"
       >
         <button
           class="button button-small"
           type="button"
           [disabled]="dailyTextDisabled"
-          [attr.aria-describedby]="subscribed(stack.id) ? null : 'default-daily-text-' + stack.id"
+          [attr.aria-describedby]="'default-daily-text-' + stack.id"
           [attr.aria-pressed]="subscribed(stack.id)"
           (click)="toggle(stack.id)"
         >
           {{ subscribed(stack.id) ? 'Stop Daily Texts' : 'Get Daily Text' }}
         </button>
-        @if (!subscribed(stack.id)) {
-        <span class="daily-text-help" [id]="'default-daily-text-' + stack.id">
-          Saves this stack for future daily texts. SMS delivery is still in development.
-        </span>
-        }
+        <p class="action-help-text" [id]="'default-daily-text-' + stack.id">
+          @if (subscribed(stack.id)) { Removes this stack from future daily texts. Your SMS consent
+          and other stack choices stay the same. } @else if (!auth.user()?.phoneNumber) { Add a
+          mobile number in Profile to select this stack. Daily delivery is pending. } @else {
+          Selects this stack for future daily texts. Opt in under Notifications. Daily delivery is
+          pending. }
+        </p>
       </div>
       @if (auth.user()?.premium) {
       <button
@@ -76,9 +78,8 @@
   <fieldset [disabled]="busy()">
     <legend id="suggestion-title">Suggest Content for {{ stack.name }}</legend>
     <p>
-      Your item will be reviewed by an admin. Approval creates a draft; publication is separate. If
-      published, it becomes shared content within Smartifier. Your suggestion does not edit the
-      shared stack.
+      Your suggestion goes to Admin Review. If approved, it becomes a draft. An admin must publish
+      it separately before other members can see it in this stack.
     </p>
     @if (error()) {
     <p class="form-error" role="alert">{{ error() }}</p>
@@ -140,18 +141,25 @@
     Refresh contributions
   </button>
   @if (!loading() && !contributions().length) {
-  <p>No shared-stack suggestions yet.</p>
+  <p class="contribution-empty">
+    No shared-stack suggestions yet. @if (auth.user()?.premium) { Choose Suggest Content on a shared
+    stack to submit your first item for review. }
+  </p>
   } @for (result of contributions(); track result.contribution.id) {
-  <article class="stack-card">
+  <article class="stack-card contribution-card">
     <h3>{{ result.stackName }}</h3>
     @if (result.archived) {
     <p class="field-hint">Destination archived</p>
     }
     <p class="field-hint">{{ result.contribution.submittedAt | date:'medium' }}</p>
-    <p>
-      {{ result.contribution.status === 'PENDING_REVIEW' ? 'Pending Review' :
-      result.contribution.status === 'APPROVED' ? 'Approved: accepted as an admin draft; publication
-      is separate' : 'Denied' }}
+    <p class="contribution-status" [attr.data-status]="result.contribution.status">
+      <strong>
+        {{ result.contribution.status === 'PENDING_REVIEW' ? 'Pending Review' :
+        result.contribution.status === 'APPROVED' ? 'Approved' : 'Denied' }}
+      </strong>
+      @if (result.contribution.status === 'APPROVED') {
+      <span>Accepted as an admin draft. Publication is a separate step.</span>
+      }
     </p>
     <p class="content-text">{{ result.contribution.item.body }}</p>
     @if (result.contribution.item.answer) {
@@ -159,7 +167,9 @@
     } @if (result.contribution.item.attribution) {
     <p>Source: {{ result.contribution.item.attribution }}</p>
     } @if (result.contribution.reviewNote) {
-    <p>Admin feedback: {{ result.contribution.reviewNote }}</p>
+    <p class="contribution-feedback">
+      <strong>Admin feedback:</strong> {{ result.contribution.reviewNote }}
+    </p>
     }
   </article>
   }
@@ -326,7 +336,12 @@
       withdraws all pending approval requests. You cannot restore it from this page.
     </p>
     <div class="actions">
-      <button class="button button-small" type="button" [disabled]="busy()" (click)="remove()">
+      <button
+        class="button button-small button-danger"
+        type="button"
+        [disabled]="busy()"
+        (click)="remove()"
+      >
         Remove stack
       </button>
       <button
@@ -367,25 +382,27 @@
       @let dailyTextDisabled = busy() || loading() || removing() !== null ||
       (!auth.user()?.phoneNumber && !subscribed(stack.id));
       <div
-        class="daily-text-action"
-        [attr.tabindex]="dailyTextDisabled && !subscribed(stack.id) ? 0 : null"
-        [attr.aria-describedby]="dailyTextDisabled && !subscribed(stack.id) ? 'personal-daily-text-' + stack.id : null"
+        class="action-help"
+        [attr.tabindex]="dailyTextDisabled ? 0 : null"
+        [attr.aria-describedby]="dailyTextDisabled ? 'personal-daily-text-' + stack.id : null"
       >
         <button
           class="button button-small"
           type="button"
           [disabled]="dailyTextDisabled"
-          [attr.aria-describedby]="subscribed(stack.id) ? null : 'personal-daily-text-' + stack.id"
+          [attr.aria-describedby]="'personal-daily-text-' + stack.id"
           [attr.aria-pressed]="subscribed(stack.id)"
           (click)="toggle(stack.id)"
         >
           {{ subscribed(stack.id) ? 'Stop Daily Texts' : 'Get Daily Text' }}
         </button>
-        @if (!subscribed(stack.id)) {
-        <span class="daily-text-help" [id]="'personal-daily-text-' + stack.id">
-          Saves this stack for future daily texts. SMS delivery is still in development.
-        </span>
-        }
+        <p class="action-help-text" [id]="'personal-daily-text-' + stack.id">
+          @if (subscribed(stack.id)) { Removes this stack from future daily texts. Your SMS consent
+          and other stack choices stay the same. } @else if (!auth.user()?.phoneNumber) { Add a
+          mobile number in Profile to select this stack. Daily delivery is pending. } @else {
+          Selects this stack for future daily texts. Opt in under Notifications. Daily delivery is
+          pending. }
+        </p>
       </div>
       <button
         class="button button-small button-outline"

@@ -76,7 +76,15 @@
       <h2 id="sms-title">SMS Notifications</h2>
       @if (smsLoading()) {
       <p class="field-hint" role="status">Loading SMS preferences...</p>
+      } @else if (savedSmsPreference() === null) {
+      <button class="button button-small button-outline" type="button" (click)="loadSmsSettings()">
+        Retry loading SMS preference
+      </button>
       } @else {
+      <p class="field-hint">
+        Saved SMS consent: <strong>{{ savedSmsPreference() ? 'Opted in' : 'Opted out' }}</strong>
+      </p>
+      <p class="field-hint" role="status">{{ smsDirty() ? 'You have an unsaved change.' : '' }}</p>
       <form (ngSubmit)="saveSmsSettings()">
         <label for="sms-opt-in" class="sms-option">
           <input
@@ -84,26 +92,42 @@
             name="smsOptedIn"
             type="checkbox"
             [ngModel]="smsOptedIn()"
-            (ngModelChange)="smsOptedIn.set($event)"
-            [disabled]="smsSaving() || busy()"
+            (ngModelChange)="changeSmsPreference($event)"
+            [disabled]="smsSaving() || busy() || !!saving()"
+            aria-describedby="sms-consent-hint"
           />
           I agree to receive recurring Smartifier educational SMS messages at my registered mobile
           number.
         </label>
 
-        <p class="field-hint">
+        <p id="sms-consent-hint" class="field-hint">
           Message frequency may vary. Message and data rates may apply. You can disable
           notifications here at any time.
         </p>
 
         <p class="field-hint">
-          Knowledge text delivery is not ready yet. This saves your SMS preference; it does not send
-          a message immediately.
+          Daily delivery is pending. Future delivery requires a mobile number in Profile, SMS
+          consent here, and a knowledge stack selected with Get Daily Text in My stacks.
         </p>
 
-        <button class="button button-small" type="submit" [disabled]="smsSaving() || busy()">
-          {{ smsSaving() ? 'Saving...' : 'Save SMS preference' }}
-        </button>
+        @let saveDisabled = !smsDirty() || smsSaving() || busy() || !!saving();
+        <div
+          class="action-help"
+          [attr.tabindex]="saveDisabled ? 0 : null"
+          [attr.aria-describedby]="saveDisabled ? 'sms-save-help' : null"
+        >
+          <button
+            class="button button-small"
+            type="submit"
+            [disabled]="saveDisabled"
+            aria-describedby="sms-save-help"
+          >
+            {{ smsSaving() ? 'Saving...' : 'Save SMS preference' }}
+          </button>
+          <p id="sms-save-help" class="action-help-text">
+            Saves your consent choice. Your selected stacks stay the same and no message is sent.
+          </p>
+        </div>
       </form>
       } @if (smsNotice()) {
       <p class="form-success" role="status">{{ smsNotice() }}</p>
@@ -138,11 +162,12 @@
       />
       <p id="member-phone-hint" class="field-hint">
         Include your country code (for example, 14165551234 for Canada/US). The + is optional.
+        Changing your number resets SMS consent. You can opt in again in Notifications.
       </p>
       <button
         class="button button-small"
         type="submit"
-        [disabled]="phoneForm.invalid || saving() || busy()"
+        [disabled]="phoneForm.invalid || saving() || busy() || smsSaving()"
       >
         {{ saving() === 'phone' ? 'Saving...' : 'Save number' }}
       </button>

@@ -105,6 +105,30 @@ describe('Personal stack removal and approval cancellation', () => {
     expect(user()?.subscriptions).not.toContain('shared');
   });
 
+  it('describes both enrollment actions and exposes help when enrollment is disabled', async () => {
+    fixture.componentInstance.defaults.set([
+      { id: 'shared', name: 'Science', description: '', itemCount: 1 }
+    ]);
+    const host: HTMLElement = fixture.nativeElement;
+    const help = () => host.querySelector('#default-daily-text-shared')?.textContent;
+    fixture.detectChanges();
+    expect(help()).toContain('Selects this stack');
+    expect(host.querySelector('.stack-grid button')?.getAttribute('aria-describedby')).toBe(
+      'default-daily-text-shared'
+    );
+
+    await fixture.componentInstance.toggle('shared');
+    fixture.detectChanges();
+    expect(help()).toContain('Removes this stack');
+
+    await fixture.componentInstance.toggle('shared');
+    user.update((profile) => profile && { ...profile, phoneNumber: null });
+    fixture.detectChanges();
+    expect(help()).toContain('Add a mobile number in Profile');
+    expect(host.querySelector('.stack-grid .action-help')?.getAttribute('tabindex')).toBe('0');
+    expect(host.querySelector<HTMLButtonElement>('.stack-grid button')?.disabled).toBe(true);
+  });
+
   it('offers suggestions only to Premium members and validates blank content', async () => {
     const shared = { id: 'shared', name: 'Science', description: '', itemCount: 1 };
     fixture.componentInstance.defaults.set([shared]);

@@ -15,7 +15,7 @@ export class AdminReviewComponent implements OnInit {
   private readonly api = inject(AdminReviewService);
   readonly entries = signal<ReviewEntry[]>([]);
   readonly loading = signal(false);
-  readonly busy = signal<string | null>(null);
+  readonly busy = signal<{ key: string; approved: boolean } | null>(null);
   readonly error = signal('');
   readonly notice = signal('');
   notes: Record<string, string> = {};
@@ -85,7 +85,7 @@ export class AdminReviewComponent implements OnInit {
       this.error.set('Keep the review note within 500 characters.');
       return;
     }
-    this.busy.set(key);
+    this.busy.set({ key, approved });
     try {
       await this.api.decide(entry, approved, note);
       this.entries.update((entries) => entries.filter((e) => this.key(e) !== key));
