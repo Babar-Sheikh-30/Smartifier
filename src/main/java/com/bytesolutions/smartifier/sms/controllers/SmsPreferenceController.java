@@ -9,20 +9,22 @@ import java.security.Principal;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.server.ResponseStatusException;
 
 @RestController
 @RequestMapping("/api/member/sms")
 public class SmsPreferenceController {
+
+    private static final Logger log = LoggerFactory.getLogger(SmsPreferenceController.class);
 
     private final SmsPreferenceService preferences;
     private final AccountService accounts;
@@ -70,47 +72,34 @@ public class SmsPreferenceController {
             @Valid @RequestBody UpdateSmsSettings request) {
 
         String email = principal.getName();
-        boolean previouslyOptedIn = preferences.isOptedIn(email);
-
-        boolean shouldSend = sendingEnabled
-                && !previouslyOptedIn
-                && Boolean.TRUE.equals(request.optedIn());
-
-        String phoneNumber = null;
-
-        if (shouldSend) {
-            if (accounts == null || sender == null) {
-                throw new ResponseStatusException(
-                        HttpStatus.SERVICE_UNAVAILABLE,
-                        "SMS delivery is unavailable.");
-            }
-
-            phoneNumber = accounts.current(email).phoneNumber();
-
-            if (trialRecipient.isBlank()
-                    || !trialRecipient.equals(phoneNumber)) {
-                throw new ResponseStatusException(
-                        HttpStatus.BAD_REQUEST,
-                        "SMS trial delivery requires the verified demo phone number.");
-            }
-        }
+        boolean sendTrialOnOptIn = sendingEnabled
+                && accounts != null
+                && sender != null
+                && !trialRecipient.isBlank()
+                && Boolean.TRUE.equals(request.optedIn())
+                && !preferences.isOptedIn(email);
 
         var updated = preferences.updatePreference(
                 email,
                 request.optedIn()
         );
 
-        if (shouldSend && updated.optedIn()) {
-            try {
-                sender.send(phoneNumber, "sms_account_alerts");
-            } catch (RuntimeException exception) {
-                preferences.updatePreference(email, false);
-                throw new ResponseStatusException(
-                        HttpStatus.BAD_GATEWAY,
-                        "Twilio SMS request failed.");
-            }
+        if (sendTrialOnOptIn && updated.optedIn()) {
+            sendTrialMessage(email);
         }
 
         return new SmsSettings(updated.optedIn());
+    }
+
+    private void sendTrialMessage(String email) {
+        try {
+            String phoneNumber = accounts.current(email).phoneNumber();
+            if (trialRecipient.equals(phoneNumber)) {
+                sender.send(phoneNumber, "sms_account_alerts");
+            }
+        } catch (RuntimeException exception) {
+            log.warn("SMS preference was saved but the demo text could not be sent ({})",
+                    exception.getClass().getSimpleName());
+        }
     }
 }
